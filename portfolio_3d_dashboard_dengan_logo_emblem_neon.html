@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio 3D Dashboard — FIRAS SAPUTRA. S.KOM</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Three.js untuk Efek 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050814;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+        .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+        /* Efek Glassmorphism */
+        .glass {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-strong {
+            background: rgba(9, 14, 28, 0.85);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Scrollbar halus */
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.5); }
+
+        /* Animasi tab panel */
+        .tab-panel { display: none; animation: fadeUp 0.35s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Status aktif navigasi atas */
+        .nav-item.active {
+            background: rgba(34, 211, 238, 0.14);
+            border-color: rgba(34, 211, 238, 0.35);
+            color: #22d3ee;
+            box-shadow: 0 2px 12px rgba(6, 182, 212, 0.15);
+        }
+
+        /* Glow halus pada logo emblem */
+        .logo-emblem-glow {
+            filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
+            transition: transform 0.25s ease, filter 0.25s ease;
+        }
+        .group:hover .logo-emblem-glow {
+            transform: scale(1.06);
+            filter: drop-shadow(0 0 15px rgba(103, 232, 249, 0.75));
+        }
+
+        /* Canvas latar belakang agar tidak memblokir klik */
+        #matrix-canvas, #network-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #matrix-canvas { z-index: 0; opacity: 0.28; }
+        #network-canvas { z-index: 1; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col relative overflow-hidden">
+
+    <!-- Latar Belakang 1: Hujan Kode (Matrix Rain) -->
+    <canvas id="matrix-canvas"></canvas>
+    <!-- Latar Belakang 2: Ruang Kerja Coding & Jaringan 3D Interaktif -->
+    <canvas id="network-canvas"></canvas>
+
+    <!-- Floating Top Navbar -->
+    <header class="relative z-30 w-full px-4 sm:px-6 pt-4 pb-2 shrink-0">
+        <div class="max-w-6xl mx-auto glass-strong rounded-2xl border border-white/10 px-4 sm:px-6 py-2.5 shadow-2xl shadow-black/40">
+            <div class="flex items-center justify-between gap-4">
+                <!-- Kiri: Logo Emblem Neon Portfolio + Identitas Brand -->
+                <a href="#" onclick="switchTab('profil'); return false;" class="flex items-center gap-3 shrink-0 group" title="Kembali ke Profil">
+                    <div class="w-12 h-11 sm:w-14 sm:h-12 rounded-xl bg-[#040c1f] border border-cyan-400/35 flex items-center justify-center shadow-lg shadow-cyan-500/20 px-1 py-0.5 overflow-visible">
+                        <!-- Logo Emblem Neon PORTFOLIO (Ring Orbit, Folder, Kartu Profil, Koper & Banner 3D) -->
+                        <svg id="portfolio-neon-logo" viewBox="0 0 220 150" class="w-full h-full overflow-visible logo-emblem-glow" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <radialGradient id="emblemAura" cx="50%" cy="45%" r="55%">
+                                    <stop offset="0%" stop-color="#0284c7" stop-opacity="0.45"/>
+                                    <stop offset="65%" stop-color="#0f172a" stop-opacity="0.2"/>
+                                    <stop offset="100%" stop-color="#050814" stop-opacity="0"/>
+                                </radialGradient>
+                                <linearGradient id="ringBlueGrad" x1="20" y1="10" x2="195" y2="120" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#7dd3fc"/>
+                                    <stop offset="45%" stop-color="#0284c7"/>
+                                    <stop offset="100%" stop-color="#1e3a8a"/>
+                                </linearGradient>
+                                <linearGradient id="folderBackGrad" x1="55" y1="22" x2="135" y2="95" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#38bdf8"/>
+                                    <stop offset="55%" stop-color="#0284c7"/>
+                                    <stop offset="100%" stop-color="#172554"/>
+                                </linearGradient>
+                                <linearGradient id="folderFrontGrad" x1="65" y1="45" x2="145" y2="105" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#60a5fa"/>
+                                    <stop offset="60%" stop-color="#1d4ed8"/>
+                                    <stop offset="100%" stop-color="#0f172a"/>
+                                </linearGradient>
+                                <linearGradient id="idCardGrad" x1="88" y1="16" x2="148" y2="78" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#f8fafc"/>
+                                    <stop offset="70%" stop-color="#cbd5e1"/>
+                                    <stop offset="100%" stop-color="#94a3b8"/>
+                                </linearGradient>
+                                <linearGradient id="briefcaseGrad" x1="108" y1="52" x2="162" y2="106" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#67e8f9"/>
+                                    <stop offset="35%" stop-color="#2563eb"/>
+                                    <stop offset="100%" stop-color="#0f172a"/>
+                                </linearGradient>
+                                <linearGradient id="bannerMetalGrad" x1="15" y1="88" x2="205" y2="136" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#38bdf8"/>
+                                    <stop offset="50%" stop-color="#1d4ed8"/>
+                                    <stop offset="100%" stop-color="#0f172a"/>
+                                </linearGradient>
+                                <linearGradient id="text3DGrad" x1="0" y1="92" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#ffffff"/>
+                                    <stop offset="65%" stop-color="#e0f2fe"/>
+                                    <stop offset="100%" stop-color="#93c5fd"/>
+                                </linearGradient>
+                                <filter id="neonBloom" x="-25%" y="-25%" width="150%" height="150%">
+                                    <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                                    <feMerge>
+                                        <feMergeNode in="blur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+
+                            <!-- Aura Latar Belakang -->
+                            <circle cx="110" cy="64" r="56" fill="url(#emblemAura)"/>
+
+                            <!-- Cincin Utama Belakang -->
+                            <circle cx="110" cy="58" r="46" stroke="url(#ringBlueGrad)" stroke-width="5.5" filter="url(#neonBloom)"/>
+                            <circle cx="110" cy="58" r="42" stroke="#bae6fd" stroke-width="1" stroke-opacity="0.55"/>
+
+                            <!-- Folder Belakang -->
+                            <path d="M56 36 C56 32 59 29 63 29 L82 29 L88 35 L134 35 C138 35 141 38 141 42 L141 88 L56 88 Z" fill="url(#folderBackGrad)" stroke="#7dd3fc" stroke-width="1.5"/>
+
+                            <!-- Kartu Profil / Dokumen -->
+                            <g transform="rotate(-6 112 48)">
+                                <rect x="86" y="20" width="54" height="44" rx="5" fill="url(#idCardGrad)" stroke="#e2e8f0" stroke-width="1.5"/>
+                                <!-- Ikon Avatar pada Kartu -->
+                                <circle cx="102" cy="34" r="6.5" fill="#1d4ed8"/>
+                                <path d="M92 50 C92 44 112 44 112 50 Z" fill="#1d4ed8"/>
+                                <!-- Garis Biodata -->
+                                <rect x="115" y="30" width="18" height="3.2" rx="1.5" fill="#334155"/>
+                                <rect x="115" y="37" width="15" height="3.2" rx="1.5" fill="#475569"/>
+                                <rect x="115" y="44" width="12" height="3.2" rx="1.5" fill="#64748b"/>
+                            </g>
+
+                            <!-- Folder Depan -->
+                            <path d="M62 52 C62 48.5 65 46 68.5 46 L86 46 L92 52 L142 52 C145.5 52 148 54.5 148 58 L148 92 L62 92 Z" fill="url(#folderFrontGrad)" stroke="#93c5fd" stroke-width="1.6"/>
+
+                            <!-- Swoosh Orbit Kiri & Kanan -->
+                            <path d="M36 74 C24 62, 34 34, 62 22" stroke="url(#ringBlueGrad)" stroke-width="3.2" stroke-linecap="round" filter="url(#neonBloom)"/>
+                            <path d="M152 30 C182 36, 192 64, 168 82" stroke="url(#ringBlueGrad)" stroke-width="4" stroke-linecap="round" filter="url(#neonBloom)"/>
+
+                            <!-- Koper Kerja (Briefcase) Kanan Depan -->
+                            <g>
+                                <!-- Gagang Koper -->
+                                <path d="M126 55 C126 49 144 49 144 55" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round"/>
+                                <!-- Badan Koper -->
+                                <rect x="111" y="55" width="48" height="38" rx="6" fill="url(#briefcaseGrad)" stroke="#bae6fd" stroke-width="1.6"/>
+                                <!-- Garis Penutup & Gesper -->
+                                <path d="M112 70 Q135 76 158 70" stroke="#0f172a" stroke-width="2"/>
+                                <rect x="130" y="67" width="10" height="10" rx="2" fill="#f8fafc" stroke="#1e40af" stroke-width="1.4"/>
+                            </g>
+
+                            <!-- Pita / Frame Banner Bawah -->
+                            <path d="M14 96 L30 89 L190 89 L206 96 L196 105 L196 126 L176 135 L44 135 L24 126 L24 105 Z" fill="#07132b" stroke="url(#bannerMetalGrad)" stroke-width="3" stroke-linejoin="round" filter="url(#neonBloom)"/>
+                            <path d="M28 103 L192 103" stroke="#7dd3fc" stroke-width="1.2" stroke-opacity="0.7"/>
+
+                            <!-- Teks 3D PORTFOLIO -->
+                            <text x="110" y="123" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="23" letter-spacing="1.2" fill="#0f172a" transform="translate(1.5, 2)">PORTFOLIO</text>
+                            <text x="110" y="123" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="23" letter-spacing="1.2" fill="url(#text3DGrad)" stroke="#1e3a8a" stroke-width="0.9">PORTFOLIO</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-extrabold text-white text-sm sm:text-base tracking-wide leading-tight">FIRAS SAPUTRA</h2>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-mono-code text-cyan-400 tracking-wider uppercase">PORTFOLIO FIRAS SAPUTRA. S.KOM</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" title="Network Online"></span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Kanan: Menu Navigasi Horizontal (Desktop) -->
+                <nav class="hidden lg:flex items-center gap-1" id="top-nav">
+                    <button data-tab="profil" class="nav-item active px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Profil
+                    </button>
+                    <button data-tab="galeri" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        6 Project
+                    </button>
+                    <button data-tab="keahlian" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Keahlian
+                    </button>
+                    <button data-tab="pengalaman" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Pengalaman
+                    </button>
+                    <button data-tab="pendidikan" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Pendidikan
+                    </button>
+                    <button data-tab="testimoni" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Testimoni
+                    </button>
+                    <button data-tab="layanan" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Layanan
+                    </button>
+                    <button data-tab="kontak" class="nav-item px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition border border-transparent">
+                        Hubungi Saya
+                    </button>
+                </nav>
+
+                <!-- Tombol Hamburger Mobile / Tablet -->
+                <button id="mobile-menu-btn" aria-label="Buka Menu" class="lg:hidden p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition">
+                    <i id="mobile-menu-icon" class="fa-solid fa-bars text-base"></i>
+                </button>
+            </div>
+
+            <!-- Dropdown Menu Mobile / Tablet -->
+            <div id="mobile-nav-dropdown" class="hidden lg:hidden mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button data-tab="profil" class="nav-item active flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-user-astronaut text-cyan-400 w-4"></i>
+                    <span>Profil</span>
+                </button>
+                <button data-tab="galeri" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-images text-emerald-400 w-4"></i>
+                    <span>6 Project</span>
+                </button>
+                <button data-tab="keahlian" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-microchip text-amber-400 w-4"></i>
+                    <span>Keahlian</span>
+                </button>
+                <button data-tab="pengalaman" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-briefcase text-sky-400 w-4"></i>
+                    <span>Pengalaman</span>
+                </button>
+                <button data-tab="pendidikan" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-graduation-cap text-purple-400 w-4"></i>
+                    <span>Pendidikan</span>
+                </button>
+                <button data-tab="testimoni" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-comments text-pink-400 w-4"></i>
+                    <span>Testimoni</span>
+                </button>
+                <button data-tab="layanan" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-layer-group text-orange-400 w-4"></i>
+                    <span>Layanan</span>
+                </button>
+                <button data-tab="kontak" class="nav-item flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/5 transition text-left border border-transparent">
+                    <i class="fa-solid fa-paper-plane text-rose-400 w-4"></i>
+                    <span>Hubungi Saya</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Area Konten Utama -->
+    <div class="flex-1 flex flex-col w-full relative z-10 overflow-hidden">
+        <!-- Container Tab Konten -->
+        <main class="flex-1 overflow-y-auto custom-scroll px-4 sm:px-6 py-4">
+            <div class="max-w-6xl mx-auto">
+
+                <!-- 1. TAB: PROFIL -->
+                <section id="tab-profil" class="tab-panel active space-y-6">
+                    <div class="glass rounded-2xl p-6 flex flex-col md:flex-row items-center md:items-start gap-6">
+                        <div class="shrink-0">
+                            <div class="w-32 h-40 sm:w-36 sm:h-44 rounded-2xl overflow-hidden border-2 border-cyan-400/50 shadow-lg shadow-cyan-500/20 bg-black relative group cursor-pointer" onclick="openModal(document.getElementById('profile-avatar-img').src, 'FIRAS SAPUTRA. S.KOM', 'Web Developer & Network Enthusiast')">
+                                <img id="profile-avatar-img" src="https://cdn.phototourl.com/anon/2026-12-13-c6b52ef6-2f75-4699-a77c-c1913f536c02.png" onerror="this.src='https://placehold.co/400x500/050814/38bdf8?text=FIRAS+SAPUTRA'" alt="Foto Profil FIRAS SAPUTRA. S.KOM" class="w-full h-full object-cover object-top transition duration-300 group-hover:scale-105">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-white text-lg"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center md:text-left flex-1">
+                            <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-mono-code mb-2">Web Developer & Network Enthusiast</span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">FIRAS SAPUTRA. S.KOM</h2>
+                            <p class="text-zinc-300 text-sm sm:text-base leading-relaxed mb-4">
+                                Saya seorang pengembang web kreatif yang fokus membangun antarmuka modern, responsif, dan interaktif berbasis teknologi jaringan serta pemrograman modern.
+                            </p>
+                            <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                                <button onclick="switchTab('galeri')" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-200 text-sm font-medium transition">
+                                    Lihat 6 project website
+                                </button>
+                                <button onclick="switchTab('keahlian')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-medium transition">
+                                    Cek Keahlian
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Galeri 6 Foto Sedang Membuat Project Website -->
+                    <div class="glass rounded-2xl p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-laptop-code text-cyan-400"></i>
+                                    Dokumentasi Membuat Project Website
+                                </h3>
+                                <p class="text-xs text-zinc-400">6 momen proses pengembangan dan pembuatan proyek website.</p>
+                            </div>
+                            <span class="text-xs font-mono-code text-cyan-300 bg-cyan-500/10 border border-cyan-400/20 px-3 py-1 rounded-full w-fit">6 Foto Aktivitas</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="profil-coding-grid">
+                            <!-- Diisi otomatis oleh JavaScript -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. TAB: 6 PROJECT WEBSITE -->
+                <section id="tab-galeri" class="tab-panel space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="projects-grid">
+                        <!-- Diisi otomatis oleh JavaScript -->
+                    </div>
+                </section>
+
+                <!-- 3. TAB: KEAHLIAN -->
+                <section id="tab-keahlian" class="tab-panel">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="glass rounded-2xl p-6 space-y-4">
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-code text-cyan-400"></i> Pemrograman Web</h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>HTML5 / CSS3 / Tailwind</span><span class="text-cyan-400">95%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-cyan-400 rounded-full" style="width:95%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>JavaScript & Three.js</span><span class="text-indigo-400">85%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-indigo-400 rounded-full" style="width:85%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>PHP / Node.js / MySQL</span><span class="text-emerald-400">80%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-emerald-400 rounded-full" style="width:80%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass rounded-2xl p-6 space-y-4">
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-server text-amber-400"></i> Jaringan Komputer</h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>Konfigurasi Router & Switch</span><span class="text-amber-400">90%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:90%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>Linux Server & Keamanan</span><span class="text-sky-400">82%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-sky-400 rounded-full" style="width:82%"></div></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1"><span>Troubleshooting LAN/WAN</span><span class="text-purple-400">88%</span></div>
+                                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-purple-400 rounded-full" style="width:88%"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. TAB: PENGALAMAN KERJA -->
+                <section id="tab-pengalaman" class="tab-panel">
+                    <div class="glass rounded-2xl p-6 space-y-5">
+                        <div class="border-l-2 border-cyan-400 pl-4 py-1">
+                            <span class="text-xs font-mono-code text-cyan-400">2020-2022</span>
+                            <h3 class="text-lg font-bold text-white">OPERATOR WARNET</h3>
+                            <p class="text-sm text-zinc-300 mt-1">Mengelola operasional komputer klien, pengaturan jaringan lokal, instalasi aplikasi, serta perawatan perangkat keras dan perangkat lunak.</p>
+                        </div>
+                        <div class="border-l-2 border-emerald-400 pl-4 py-1">
+                            <span class="text-xs font-mono-code text-emerald-400">2022-2024</span>
+                            <h3 class="text-lg font-bold text-white">KARYWAN PT BUMN NEGRI</h3>
+                            <p class="text-sm text-zinc-300 mt-1">Berkontribusi dalam operasional sistem, dukungan teknis, serta pengelolaan data dan administrasi di lingkungan PT BUMN Negeri.</p>
+                        </div>
+                        <div class="border-l-2 border-indigo-400 pl-4 py-1">
+                            <span class="text-xs font-mono-code text-indigo-400">2024-2026</span>
+                            <h3 class="text-lg font-bold text-white">PT BANK BRI CYBER SCRUTY</h3>
+                            <p class="text-sm text-zinc-300 mt-1">Berperan dalam pemantauan keamanan siber, analisis ancaman, serta perlindungan infrastruktur sistem dan data di PT Bank BRI.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. TAB: PENDIDIKAN & SERTIFIKASI -->
+                <section id="tab-pendidikan" class="tab-panel space-y-6">
+                    <!-- Riwayat Pendidikan Formal -->
+                    <div class="glass rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-graduation-cap text-purple-400"></i>
+                            Riwayat Pendidikan
+                        </h3>
+                        <div class="space-y-5">
+                            <div class="border-l-2 border-purple-400 pl-4 py-1">
+                                <span class="text-xs font-mono-code text-purple-300">S1</span>
+                                <h4 class="text-base sm:text-lg font-bold text-white mt-0.5">SARJANA KOMPUTER (S.KOM)</h4>
+                            </div>
+                            <div class="border-l-2 border-cyan-400 pl-4 py-1">
+                                <span class="text-xs font-mono-code text-cyan-300">SMK</span>
+                                <h4 class="text-base sm:text-lg font-bold text-white mt-0.5">SMK YADIKA NATAR - SMK PASUNDAN 1 KOTA SERANG</h4>
+                            </div>
+                            <div class="border-l-2 border-indigo-400 pl-4 py-1">
+                                <span class="text-xs font-mono-code text-indigo-300">SMP</span>
+                                <h4 class="text-base sm:text-lg font-bold text-white mt-0.5">PGRI 1 KOTA SERANG / PONPES AL MUBAROK</h4>
+                            </div>
+                            <div class="border-l-2 border-emerald-400 pl-4 py-1">
+                                <span class="text-xs font-mono-code text-emerald-300">SD</span>
+                                <h4 class="text-base sm:text-lg font-bold text-white mt-0.5">SD 1 NATAR LAMPUNG SELATAN</h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sertifikasi & Pelatihan -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div class="glass rounded-2xl p-6">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-certificate"></i>
+                            </div>
+                            <h4 class="text-base font-bold text-white mb-1">Sertifikasi Jaringan Komputer</h4>
+                            <p class="text-xs font-mono-code text-amber-300 mb-2">Networking & Routing</p>
+                            <p class="text-sm text-zinc-300">Uji kompetensi konfigurasi jaringan, manajemen bandwidth, dan keamanan LAN/WLAN.</p>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-code"></i>
+                            </div>
+                            <h4 class="text-base font-bold text-white mb-1">Front-End Web Development</h4>
+                            <p class="text-xs font-mono-code text-cyan-300 mb-2">HTML, CSS, Tailwind & JS</p>
+                            <p class="text-sm text-zinc-300">Pelatihan membangun antarmuka website responsif, modern, dan interaktif.</p>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl mb-4">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <h4 class="text-base font-bold text-white mb-1">Dasar Keamanan Siber & Server</h4>
+                            <p class="text-xs font-mono-code text-emerald-300 mb-2">Linux & System Security</p>
+                            <p class="text-sm text-zinc-300">Pemahaman konfigurasi server Linux, firewall dasar, serta perlindungan data sistem.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. TAB: TESTIMONI KLIEN -->
+                <section id="tab-testimoni" class="tab-panel space-y-6">
+                    <!-- Form Tambah Komentar & Pilihan Bintang -->
+                    <div class="glass rounded-2xl p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-pen-to-square text-pink-400"></i>
+                                    Tulis Testimoni & Rating Anda
+                                </h3>
+                                <p class="text-xs text-zinc-400">Komentar Anda akan langsung tampil pada daftar testimoni di bawah ini.</p>
+                            </div>
+                            <span id="testimoni-count" class="text-xs font-mono-code text-amber-300 bg-amber-500/10 border border-amber-400/20 px-3 py-1 rounded-full w-fit">12 Ulasan</span>
+                        </div>
+
+                        <form id="testimoni-form" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="testimoni-nama" class="block text-xs text-zinc-300 mb-1.5">Nama Klien</label>
+                                    <input id="testimoni-nama" type="text" required placeholder="Contoh: Bagas Pratama" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400">
+                                </div>
+                                <div>
+                                    <label for="testimoni-role" class="block text-xs text-zinc-300 mb-1.5">Peran / Keterangan</label>
+                                    <input id="testimoni-role" type="text" required placeholder="Contoh: Pemilik Bisnis / Klien Website" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400">
+                                </div>
+                            </div>
+
+                            <!-- Pilihan Rating Bintang Interaktif (1 - 5) -->
+                            <div>
+                                <label class="block text-xs text-zinc-300 mb-1.5">Pilih Rating Bintang</label>
+                                <div class="flex items-center gap-3">
+                                    <div id="star-rating-picker" class="flex items-center gap-1.5" role="radiogroup" aria-label="Pilih rating 1 sampai 5 bintang">
+                                        <button type="button" data-rating="1" aria-label="1 Bintang" class="star-btn p-1.5 rounded-lg text-xl text-amber-400 hover:scale-110 transition focus:outline-none">
+                                            <i class="fa-solid fa-star"></i>
+                                        </button>
+                                        <button type="button" data-rating="2" aria-label="2 Bintang" class="star-btn p-1.5 rounded-lg text-xl text-amber-400 hover:scale-110 transition focus:outline-none">
+                                            <i class="fa-solid fa-star"></i>
+                                        </button>
+                                        <button type="button" data-rating="3" aria-label="3 Bintang" class="star-btn p-1.5 rounded-lg text-xl text-amber-400 hover:scale-110 transition focus:outline-none">
+                                            <i class="fa-solid fa-star"></i>
+                                        </button>
+                                        <button type="button" data-rating="4" aria-label="4 Bintang" class="star-btn p-1.5 rounded-lg text-xl text-amber-400 hover:scale-110 transition focus:outline-none">
+                                            <i class="fa-solid fa-star"></i>
+                                        </button>
+                                        <button type="button" data-rating="5" aria-label="5 Bintang" class="star-btn p-1.5 rounded-lg text-xl text-amber-400 hover:scale-110 transition focus:outline-none">
+                                            <i class="fa-solid fa-star"></i>
+                                        </button>
+                                    </div>
+                                    <span id="star-rating-label" class="text-xs font-mono-code text-amber-300">5 / 5 Bintang</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="testimoni-komentar" class="block text-xs text-zinc-300 mb-1.5">Komentar / Testimoni</label>
+                                <textarea id="testimoni-komentar" rows="3" required placeholder="Tuliskan pengalaman kerja sama atau ulasan Anda..." class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                <span>Kirim Komentar</span>
+                            </button>
+                        </form>
+
+                        <div id="testimoni-feedback" class="hidden mt-4 p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs sm:text-sm">
+                            Komentar dan rating Anda berhasil ditambahkan ke daftar testimoni!
+                        </div>
+                    </div>
+
+                    <!-- Daftar Kartu Testimoni Klien -->
+                    <div id="testimoni-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Desain dashboard yang dibuat sangat modern, ringan, dan memudahkan pengunjung tanpa harus scroll panjang."</p>
+                            <div class="font-bold text-white text-sm">Andi Wijaya</div>
+                            <div class="text-xs text-zinc-400">Klien Website Bisnis</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Pengerjaan rapi, komunikasi cepat, dan tampilan responsif di layar HP maupun desktop."</p>
+                            <div class="font-bold text-white text-sm">Siti Rahma</div>
+                            <div class="text-xs text-zinc-400">Pemilik Toko Online</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Instalasi jaringan kantor berjalan sangat lancar dan stabil. Troubleshooting juga cepat ditangani."</p>
+                            <div class="font-bold text-white text-sm">Budi Santoso</div>
+                            <div class="text-xs text-zinc-400">Manajer Operasional</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Efek 3D jaringan komputer di background bikin website portofolio kami terlihat unik dan profesional."</p>
+                            <div class="font-bold text-white text-sm">Dina Lestari</div>
+                            <div class="text-xs text-zinc-400">Founder Startup Tech</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Sangat puas dengan hasil website inventarisnya. Fitur-fiturnya mudah dipakai oleh semua staf kami."</p>
+                            <div class="font-bold text-white text-sm">Rizky Pratama</div>
+                            <div class="text-xs text-zinc-400">Supervisor Gudang</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Pelayanan ramah, revisi cepat, dan hasilnya benar-benar sesuai dengan kebutuhan branding kami."</p>
+                            <div class="font-bold text-white text-sm">Nadia Putri</div>
+                            <div class="text-xs text-zinc-400">Digital Marketer</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Struktur kode rapi dan waktu loading halaman terasa jauh lebih cepat setelah dioptimasi."</p>
+                            <div class="font-bold text-white text-sm">Fajar Nugroho</div>
+                            <div class="text-xs text-zinc-400">Product Manager</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Konfigurasi router dan pembagian bandwidth di tempat usaha kami jadi jauh lebih teratur."</p>
+                            <div class="font-bold text-white text-sm">Wahyu Hidayat</div>
+                            <div class="text-xs text-zinc-400">Pemilik Cafe & Co-Working</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Landing page produk kami meningkat konversinya sejak memakai tampilan baru yang lebih jelas dan menarik."</p>
+                            <div class="font-bold text-white text-sm">Maya Kusuma</div>
+                            <div class="text-xs text-zinc-400">Brand Specialist</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Penjelasan teknisnya mudah dipahami bahkan untuk kami yang awam soal server dan jaringan."</p>
+                            <div class="font-bold text-white text-sm">Hendra Saputra</div>
+                            <div class="text-xs text-zinc-400">Kepala Bagian Umum</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Website portofolio saya terlihat jauh lebih hidup dan berkarakter. Banyak calon klien langsung menghubungi."</p>
+                            <div class="font-bold text-white text-sm">Tari Anggraini</div>
+                            <div class="text-xs text-zinc-400">Fotografer & Kreator</div>
+                        </div>
+                        <div class="glass rounded-2xl p-6">
+                            <div class="text-amber-400 mb-2 text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
+                            <p class="text-sm text-zinc-300 italic mb-4">"Sangat membantu saat ada kendala teknis mendadak. Respon cepat dan solusi langsung tepat sasaran."</p>
+                            <div class="font-bold text-white text-sm">Rian Firmansyah</div>
+                            <div class="text-xs text-zinc-400">Admin Logistik</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. TAB: LAYANAN -->
+                <section id="tab-layanan" class="tab-panel">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div class="glass rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="w-12 h-12 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-laptop-code"></i></div>
+                                <h3 class="text-lg font-bold text-white mb-2">Pembuatan Website</h3>
+                                <p class="text-sm text-zinc-300 mb-4">Website portofolio, company profile, dan dashboard interaktif dengan desain modern.</p>
+                            </div>
+                            <button onclick="switchTab('kontak')" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-cyan-500/25 text-white text-sm font-medium transition">Pesan Layanan</button>
+                        </div>
+                        <div class="glass rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="w-12 h-12 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-network-wired"></i></div>
+                                <h3 class="text-lg font-bold text-white mb-2">Instalasi Jaringan</h3>
+                                <p class="text-sm text-zinc-300 mb-4">Pengaturan router, WiFi, LAN, serta troubleshooting jaringan kantor atau rumah.</p>
+                            </div>
+                            <button onclick="switchTab('kontak')" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-indigo-500/25 text-white text-sm font-medium transition">Pesan Layanan</button>
+                        </div>
+                        <div class="glass rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                                <h3 class="text-lg font-bold text-white mb-2">Perawatan & Optimasi</h3>
+                                <p class="text-sm text-zinc-300 mb-4">Perbaikan bug, peningkatan kecepatan website, dan pemeliharaan rutin.</p>
+                            </div>
+                            <button onclick="switchTab('kontak')" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-emerald-500/25 text-white text-sm font-medium transition">Pesan Layanan</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. TAB: HUBUNGI SAYA -->
+                <section id="tab-kontak" class="tab-panel">
+                    <div class="max-w-3xl mx-auto space-y-6">
+                        <!-- Kartu Kontak Langsung & Sosial Media -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <!-- Instagram -->
+                            <a href="https://instagram.com/frizyx2007" target="_blank" rel="noopener noreferrer" class="glass rounded-2xl p-5 hover:border-pink-500/40 hover:bg-pink-500/5 transition group flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500/20 via-pink-500/20 to-purple-500/20 text-pink-400 flex items-center justify-center text-xl border border-pink-500/30">
+                                        <i class="fa-brands fa-instagram"></i>
+                                    </div>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-zinc-500 group-hover:text-pink-400 transition"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-zinc-400">Instagram</div>
+                                    <div class="font-bold text-white text-sm sm:text-base mt-0.5 break-all">@frizyx2007</div>
+                                </div>
+                            </a>
+
+                            <!-- WhatsApp -->
+                            <a href="https://wa.me/6289688294203" target="_blank" rel="noopener noreferrer" class="glass rounded-2xl p-5 hover:border-emerald-500/40 hover:bg-emerald-500/5 transition group flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-xl border border-emerald-500/30">
+                                        <i class="fa-brands fa-whatsapp"></i>
+                                    </div>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-zinc-500 group-hover:text-emerald-400 transition"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-zinc-400">WhatsApp</div>
+                                    <div class="font-bold text-white text-sm sm:text-base mt-0.5">089688294203</div>
+                                </div>
+                            </a>
+
+                            <!-- Gmail -->
+                            <a href="mailto:firazxtkj1@gmail.com" class="glass rounded-2xl p-5 hover:border-rose-500/40 hover:bg-rose-500/5 transition group flex flex-col justify-between">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-xl border border-rose-500/30">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </div>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-xs text-zinc-500 group-hover:text-rose-400 transition"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-zinc-400">Gmail</div>
+                                    <div class="font-bold text-white text-xs sm:text-sm mt-0.5 break-all">firazxtkj1@gmail.com</div>
+                                </div>
+                            </a>
+                        </div>
+
+                        <!-- Formulir Kirim Pesan -->
+                        <div class="glass rounded-2xl p-6">
+                            <h3 class="text-xl font-bold text-white mb-1">Kirim Pesan</h3>
+                            <p class="text-sm text-zinc-400 mb-5">Atau isi formulir di bawah ini untuk berdiskusi mengenai proyek Anda.</p>
+                            <form id="contact-form" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs text-zinc-300 mb-1.5">Nama Lengkap</label>
+                                    <input type="text" required placeholder="Masukkan nama Anda" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-zinc-300 mb-1.5">Email</label>
+                                    <input type="email" required placeholder="nama@email.com" class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-zinc-300 mb-1.5">Pesan</label>
+                                    <textarea rows="4" required placeholder="Tulis pesan Anda di sini..." class="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-sm focus:outline-none focus:border-cyan-400"></textarea>
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-cyan-500/20 transition">
+                                    Kirim Pesan Sekarang
+                                </button>
+                            </form>
+                            <div id="contact-success" class="hidden mt-4 p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-sm text-center">
+                                Terima kasih! Pesan Anda telah berhasil dikirim.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Preview Foto -->
+    <div id="photo-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass max-w-2xl w-full rounded-2xl overflow-hidden border border-white/15 shadow-2xl">
+            <div class="relative bg-black/40">
+                <img id="modal-img" src="" alt="Preview" class="w-full max-h-[65vh] object-contain">
+                <button id="close-modal-btn" aria-label="Tutup Preview" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 flex items-center justify-between">
+                <div>
+                    <h4 id="modal-title" class="font-bold text-white text-base"></h4>
+                    <p id="modal-desc" class="text-xs text-zinc-400"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===========================
+        // DATA FOTO PROFIL & PROYEK
+        // ===========================
+        const profileCodingPhotos = [
+            {
+                title: "Menulis Kode Front-End",
+                caption: "Membangun struktur antarmuka & komponen responsif di code editor.",
+                url: "https://images.unsplash.com/photo-1542831371-29b0f74f9713?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Merancang Layout & UI Website",
+                caption: "Menyusun tata letak visual, warna, dan tipografi modern untuk website.",
+                url: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Pengembangan Logika & Fitur",
+                caption: "Mengatur interaktivitas halaman serta alur data aplikasi web.",
+                url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Debugging & Uji Tampilan",
+                caption: "Memeriksa konsol, performa, dan kesesuaian tampilan di berbagai ukuran layar.",
+                url: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Kolaborasi & Review Proyek",
+                caption: "Mengevaluasi fitur bersama tim dan merapikan struktur kode.",
+                url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                title: "Persiapan Deploy Website",
+                caption: "Mengoptimalkan aset dan mengunggah proyek website ke server.",
+                url: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+        const profilCodingGrid = document.getElementById('profil-coding-grid');
+        if (profilCodingGrid) {
+            profileCodingPhotos.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl overflow-hidden bg-slate-900/70 border border-white/10 hover:border-cyan-400/40 transition group cursor-pointer flex flex-col';
+                card.innerHTML = `
+                    <div class="relative h-40 overflow-hidden bg-slate-950">
+                        <img src="${item.url}" onerror="this.src='https://placehold.co/600x400/0f172a/38bdf8?text=Coding+Project+${index + 1}'" alt="${item.title}" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
+                        <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-[10px] font-mono-code text-cyan-300 border border-white/10">Foto #${index + 1}</span>
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-semibold text-white text-sm mb-1">${item.title}</h4>
+                            <p class="text-xs text-zinc-400 leading-relaxed">${item.caption}</p>
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', () => openModal(item.url, item.title, item.caption));
+                profilCodingGrid.appendChild(card);
+            });
+        }
+
+        const projects = [
+            { title: "Dashboard Monitoring Jaringan", tag: "Web App", desc: "Antarmuka pemantauan trafik dan status perangkat jaringan real-time.", url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80" },
+            { title: "Website Portofolio 3D", tag: "Three.js", desc: "Portofolio interaktif dengan efek 3D dan navigasi tanpa scroll panjang.", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80" },
+            { title: "E-Commerce Modern", tag: "UI/UX", desc: "Toko online responsif dengan keranjang belanja dan filter produk cepat.", url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80" },
+            { title: "Sistem Manajemen Inventaris", tag: "Fullstack", desc: "Aplikasi pencatatan barang masuk/keluar berbasis web.", url: "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?auto=format&fit=crop&w=800&q=80" },
+            { title: "Landing Page Startup Tech", tag: "Responsive", desc: "Halaman promosi produk teknologi yang cepat dan mobile-friendly.", url: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=800&q=80" },
+            { title: "Portal Edukasi Coding", tag: "Platform", desc: "Website belajar pemrograman dasar lengkap dengan modul interaktif.", url: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80" }
+        ];
+
+        const projectsGrid = document.getElementById('projects-grid');
+        if (projectsGrid) {
+            projects.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'glass rounded-2xl overflow-hidden group flex flex-col';
+                card.innerHTML = `
+                    <div class="relative h-44 overflow-hidden bg-slate-900">
+                        <img src="${item.url}" onerror="this.src='https://placehold.co/600x400/0f172a/38bdf8?text=Project'" alt="${item.title}" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-mono-code text-cyan-300 border border-white/10">${item.tag}</span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h4 class="font-bold text-white text-base mb-1">${item.title}</h4>
+                            <p class="text-xs text-zinc-400 leading-relaxed mb-4">${item.desc}</p>
+                        </div>
+                        <button class="w-full py-2 rounded-xl bg-white/5 hover:bg-cyan-500/20 border border-white/10 hover:border-cyan-400/40 text-xs font-semibold text-white transition">Lihat Detail</button>
+                    </div>
+                `;
+                card.querySelector('button').addEventListener('click', () => openModal(item.url, item.title, item.desc));
+                projectsGrid.appendChild(card);
+            });
+        }
+
+        // ===========================
+        // NAVIGASI DASHBOARD & TAB
+        // ===========================
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+        const mobileNavDropdown = document.getElementById('mobile-nav-dropdown');
+
+        function closeMobileMenu() {
+            if (mobileNavDropdown) mobileNavDropdown.classList.add('hidden');
+            if (mobileMenuIcon) {
+                mobileMenuIcon.classList.remove('fa-xmark');
+                mobileMenuIcon.classList.add('fa-bars');
+            }
+        }
+
+        function toggleMobileMenu() {
+            if (!mobileNavDropdown) return;
+            const isHidden = mobileNavDropdown.classList.contains('hidden');
+            if (isHidden) {
+                mobileNavDropdown.classList.remove('hidden');
+                if (mobileMenuIcon) {
+                    mobileMenuIcon.classList.remove('fa-bars');
+                    mobileMenuIcon.classList.add('fa-xmark');
+                }
+            } else {
+                closeMobileMenu();
+            }
+        }
+
+        if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+            const targetPanel = document.getElementById('tab-' + tabId);
+            const targetButtons = document.querySelectorAll(`.nav-item[data-tab="${tabId}"]`);
+            if (targetPanel) targetPanel.classList.add('active');
+            targetButtons.forEach(btn => btn.classList.add('active'));
+
+            closeMobileMenu();
+        }
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        // ===========================
+        // MODAL PREVIEW FOTO
+        // ===========================
+        const modal = document.getElementById('photo-modal');
+        const modalImg = document.getElementById('modal-img');
+        const modalTitle = document.getElementById('modal-title');
+        const modalDesc = document.getElementById('modal-desc');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+
+        function openModal(url, title, desc) {
+            if (!modal) return;
+            modalImg.src = url;
+            modalTitle.textContent = title;
+            modalDesc.textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+        if (modal) {
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        }
+
+        // Form Kontak
+        const contactForm = document.getElementById('contact-form');
+        const contactSuccess = document.getElementById('contact-success');
+        if (contactForm) {
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                contactForm.reset();
+                if (contactSuccess) {
+                    contactSuccess.classList.remove('hidden');
+                    setTimeout(() => contactSuccess.classList.add('hidden'), 4000);
+                }
+            });
+        }
+
+        // ===========================
+        // FITUR KOMENTAR & RATING TESTIMONI
+        // ===========================
+        const starButtons = document.querySelectorAll('.star-btn');
+        const starRatingLabel = document.getElementById('star-rating-label');
+        const testimoniForm = document.getElementById('testimoni-form');
+        const testimoniGrid = document.getElementById('testimoni-grid');
+        const testimoniCount = document.getElementById('testimoni-count');
+        const testimoniFeedback = document.getElementById('testimoni-feedback');
+
+        let selectedRating = 5;
+
+        function updateStarPicker(rating) {
+            selectedRating = rating;
+            starButtons.forEach((btn) => {
+                const btnVal = parseInt(btn.dataset.rating, 10);
+                const icon = btn.querySelector('i');
+                if (icon) {
+                    if (btnVal <= rating) {
+                        icon.classList.remove('fa-regular', 'text-zinc-500');
+                        icon.classList.add('fa-solid', 'text-amber-400');
+                    } else {
+                        icon.classList.remove('fa-solid', 'text-amber-400');
+                        icon.classList.add('fa-regular', 'text-zinc-500');
+                    }
+                }
+            });
+            if (starRatingLabel) {
+                starRatingLabel.textContent = `${rating} / 5 Bintang`;
+            }
+        }
+
+        function updateTestimoniCount() {
+            if (!testimoniGrid || !testimoniCount) return;
+            const total = testimoniGrid.children.length;
+            testimoniCount.textContent = `${total} Ulasan`;
+        }
+
+        function buildStarsHtml(rating) {
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    html += '<i class="fa-solid fa-star text-amber-400"></i>';
+                } else {
+                    html += '<i class="fa-regular fa-star text-zinc-500"></i>';
+                }
+            }
+            return html;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        starButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = parseInt(btn.dataset.rating, 10) || 5;
+                updateStarPicker(val);
+            });
+        });
+
+        updateStarPicker(5);
+        updateTestimoniCount();
+
+        if (testimoniForm && testimoniGrid) {
+            testimoniForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                const namaInput = document.getElementById('testimoni-nama');
+                const roleInput = document.getElementById('testimoni-role');
+                const komentarInput = document.getElementById('testimoni-komentar');
+
+                const nama = namaInput ? namaInput.value.trim() : '';
+                const role = roleInput ? roleInput.value.trim() : '';
+                const komentar = komentarInput ? komentarInput.value.trim() : '';
+
+                if (!nama || !role || !komentar) return;
+
+                const card = document.createElement('div');
+                card.className = 'glass rounded-2xl p-6 border border-cyan-400/30';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="text-amber-400 text-sm flex items-center gap-0.5">${buildStarsHtml(selectedRating)}</div>
+                        <span class="text-[10px] font-mono-code px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20">Baru</span>
+                    </div>
+                    <p class="text-sm text-zinc-300 italic mb-4">"${escapeHtml(komentar)}"</p>
+                    <div class="font-bold text-white text-sm">${escapeHtml(nama)}</div>
+                    <div class="text-xs text-zinc-400">${escapeHtml(role)}</div>
+                `;
+
+                testimoniGrid.prepend(card);
+                updateTestimoniCount();
+
+                testimoniForm.reset();
+                updateStarPicker(5);
+
+                if (testimoniFeedback) {
+                    testimoniFeedback.classList.remove('hidden');
+                    setTimeout(() => testimoniFeedback.classList.add('hidden'), 4000);
+                }
+            });
+        }
+
+        // ===========================
+        // LATAR BELAKANG 1: HUJAN KODE
+        // ===========================
+        function initMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+            const chars = '{ } < /> ( ) => [ ] 01 const fn async await return import export';
+            const tokens = chars.split(' ');
+            const fontSize = 14;
+            let columns = Math.floor(width / fontSize);
+            let drops = Array(columns).fill(1);
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                columns = Math.floor(width / fontSize);
+                drops = Array(columns).fill(1);
+            });
+
+            function draw() {
+                ctx.fillStyle = 'rgba(5, 8, 20, 0.08)';
+                ctx.fillRect(0, 0, width, height);
+                ctx.fillStyle = '#22d3ee';
+                ctx.font = fontSize + 'px JetBrains Mono, monospace';
+                for (let i = 0; i < drops.length; i++) {
+                    const text = tokens[Math.floor(Math.random() * tokens.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // ===========================
+        // LATAR BELAKANG 2: TEMA CODINGAN 3D
+        // ===========================
+        function initNetwork3D() {
+            const canvas = document.getElementById('network-canvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 1.4, 8.5);
+            camera.lookAt(0, 0.8, 0);
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            const ambientLight = new THREE.AmbientLight(0x1e293b, 2.0);
+            scene.add(ambientLight);
+
+            const cyanLight = new THREE.PointLight(0x22d3ee, 3.0, 24);
+            cyanLight.position.set(-5, 3, 4);
+            scene.add(cyanLight);
+
+            const violetLight = new THREE.PointLight(0xa855f7, 2.5, 24);
+            violetLight.position.set(5, -2, 3);
+            scene.add(violetLight);
+
+            const codeSceneGroup = new THREE.Group();
+            scene.add(codeSceneGroup);
+
+            // Badge Emblem 3D di pojok kiri bawah workspace coding menggunakan SVG logo yang sama
+            const logoSvgEl = document.getElementById('portfolio-neon-logo');
+            let badge3DMesh = null;
+            if (logoSvgEl) {
+                const svgSerialized = new XMLSerializer().serializeToString(logoSvgEl);
+                const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgSerialized);
+                const badgeImg = new Image();
+                badgeImg.onload = function () {
+                    const badgeCanvas = document.createElement('canvas');
+                    badgeCanvas.width = 440;
+                    badgeCanvas.height = 300;
+                    const bCtx = badgeCanvas.getContext('2d');
+                    bCtx.clearRect(0, 0, badgeCanvas.width, badgeCanvas.height);
+                    bCtx.drawImage(badgeImg, 0, 0, badgeCanvas.width, badgeCanvas.height);
+                    const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+                    badge3DMesh = new THREE.Mesh(
+                        new THREE.PlaneGeometry(2.2, 1.5),
+                        new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+                    );
+                    badge3DMesh.position.set(-3.9, -1.6, 1.2);
+                    badge3DMesh.rotation.y = 0.25;
+                    codeSceneGroup.add(badge3DMesh);
+                };
+                badgeImg.src = svgDataUrl;
+            }
+
+            // Helper membuat kartu/blok kode 3D menggunakan CanvasTexture
+            function createCodeCardTexture(title, lines, accentColor) {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 320;
+                const ctx = c.getContext('2d');
+
+                ctx.fillStyle = '#070e20';
+                ctx.fillRect(0, 0, c.width, c.height);
+
+                ctx.strokeStyle = accentColor;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(2, 2, c.width - 4, c.height - 4);
+
+                ctx.fillStyle = '#0f1b36';
+                ctx.fillRect(3, 3, c.width - 6, 36);
+
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(22, 21, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.arc(40, 21, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath(); ctx.arc(58, 21, 5, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 14px monospace';
+                ctx.fillText(title, 92, 30);
+
+                ctx.font = '16px monospace';
+                lines.forEach((line, i) => {
+                    const y = 74 + i * 28;
+                    ctx.fillStyle = '#475569';
+                    ctx.fillText(String(i + 1).padStart(2, '0'), 22, y);
+                    ctx.fillStyle = line.color;
+                    ctx.fillText(line.text, 56, y);
+                });
+
+                return new THREE.CanvasTexture(c);
+            }
+
+            // 1. Kartu Kode 3D Utama di Tengah (Animasi Ketikan Berjalan)
+            const mainCodeCanvas = document.createElement('canvas');
+            mainCodeCanvas.width = 640;
+            mainCodeCanvas.height = 380;
+            const mCtx = mainCodeCanvas.getContext('2d');
+            const mainCodeTex = new THREE.CanvasTexture(mainCodeCanvas);
+
+            const snippetLines = [
+                { color: '#c084fc', text: 'import { createApp } from "firas-code-engine";' },
+                { color: '#38bdf8', text: 'const author = "FIRAS SAPUTRA. S.KOM";' },
+                { color: '#34d399', text: 'async function compileSourceCode(modules) {' },
+                { color: '#fbbf24', text: '  const ast = await parseSyntax(modules);' },
+                { color: '#f472b6', text: '  const bundle = optimizeBuild(ast, { minify: true });' },
+                { color: '#22d3ee', text: '  return { status: "200 OK", bundle };' },
+                { color: '#34d399', text: '}' },
+                { color: '#94a3b8', text: '// Running live syntax stream...' },
+                { color: '#38bdf8', text: 'createApp({ entry: "./src/index.ts", hotReload: true });' }
+            ];
+
+            let charCursor = 0;
+            function renderMainCodeBoard() {
+                mCtx.fillStyle = '#060c1b';
+                mCtx.fillRect(0, 0, mainCodeCanvas.width, mainCodeCanvas.height);
+
+                mCtx.strokeStyle = '#22d3ee';
+                mCtx.lineWidth = 3;
+                mCtx.strokeRect(2, 2, mainCodeCanvas.width - 4, mainCodeCanvas.height - 4);
+
+                mCtx.fillStyle = '#0c162d';
+                mCtx.fillRect(3, 3, mainCodeCanvas.width - 6, 36);
+                mCtx.fillStyle = '#22d3ee';
+                mCtx.font = 'bold 13px monospace';
+                mCtx.fillText('● index.ts — Coding Workspace 3D', 20, 25);
+
+                charCursor += 0.45;
+                const totalChars = snippetLines.reduce((sum, l) => sum + l.text.length, 0);
+                if (charCursor > totalChars + 50) charCursor = 0;
+
+                let rem = Math.floor(charCursor);
+                mCtx.font = '15px monospace';
+                snippetLines.forEach((line, idx) => {
+                    const y = 68 + idx * 30;
+                    mCtx.fillStyle = '#475569';
+                    mCtx.fillText(String(idx + 1).padStart(2, '0'), 20, y);
+
+                    if (rem > 0) {
+                        const len = Math.min(line.text.length, rem);
+                        const part = line.text.substring(0, len);
+                        mCtx.fillStyle = line.color;
+                        mCtx.fillText(part, 54, y);
+
+                        if (len < line.text.length && Math.floor(Date.now() / 280) % 2 === 0) {
+                            const cx = 54 + mCtx.measureText(part).width + 3;
+                            mCtx.fillStyle = '#22d3ee';
+                            mCtx.fillRect(cx, y - 13, 8, 16);
+                        }
+                        rem -= len;
+                    }
+                });
+
+                mainCodeTex.needsUpdate = true;
+            }
+
+            const centerBoard = new THREE.Mesh(
+                new THREE.PlaneGeometry(5.8, 3.45),
+                new THREE.MeshBasicMaterial({ map: mainCodeTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+            );
+            centerBoard.position.set(0, 0.8, 0);
+            codeSceneGroup.add(centerBoard);
+
+            const boardFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(5.92, 3.57, 0.04),
+                new THREE.MeshBasicMaterial({ color: 0x0ea5e9, wireframe: true, transparent: true, opacity: 0.25 })
+            );
+            boardFrame.position.set(0, 0.8, -0.03);
+            codeSceneGroup.add(boardFrame);
+
+            // 2. Dua Kartu Kode Samping
+            const leftTex = createCodeCardTexture('styles.css', [
+                { color: '#38bdf8', text: '.glass-panel {' },
+                { color: '#34d399', text: '  backdrop-filter: blur(16px);' },
+                { color: '#c084fc', text: '  border: 1px solid #22d3ee;' },
+                { color: '#fbbf24', text: '  transition: all 0.3s ease;' },
+                { color: '#38bdf8', text: '}' }
+            ], '#34d399');
+
+            const leftCard = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.4, 2.12),
+                new THREE.MeshBasicMaterial({ map: leftTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            leftCard.position.set(-4.6, 1.5, -1.6);
+            leftCard.rotation.y = 0.38;
+            codeSceneGroup.add(leftCard);
+
+            const rightTex = createCodeCardTexture('server.ts', [
+                { color: '#c084fc', text: 'app.get("/api/status", (req, res) => {' },
+                { color: '#34d399', text: '  res.json({ ok: true, mode: "DEV" });' },
+                { color: '#c084fc', text: '});' },
+                { color: '#38bdf8', text: 'console.log("Server ready on :3000");' }
+            ], '#a855f7');
+
+            const rightCard = new THREE.Mesh(
+                new THREE.PlaneGeometry(3.4, 2.12),
+                new THREE.MeshBasicMaterial({ map: rightTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            rightCard.position.set(4.6, 0.2, -1.6);
+            rightCard.rotation.y = -0.38;
+            codeSceneGroup.add(rightCard);
+
+            // 3. Simbol Pemrograman 3D Melayang
+            function createSymbolSprite(symbol, colorHex) {
+                const sc = document.createElement('canvas');
+                sc.width = 160;
+                sc.height = 160;
+                const sctx = sc.getContext('2d');
+                sctx.fillStyle = colorHex;
+                sctx.font = 'bold 78px monospace';
+                sctx.textAlign = 'center';
+                sctx.textBaseline = 'middle';
+                sctx.fillText(symbol, 80, 84);
+                const tex = new THREE.CanvasTexture(sc);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.85 });
+                const sprite = new THREE.Sprite(mat);
+                sprite.scale.set(1.5, 1.5, 1);
+                return sprite;
+            }
+
+            const floatingSymbols = [];
+            const symbolList = [
+                { sym: '{ }', col: '#22d3ee', x: -3.2, y: -1.8, z: 2.2 },
+                { sym: '</>', col: '#34d399', x: 3.3, y: 2.8, z: 1.8 },
+                { sym: '( )', col: '#c084fc', x: -2.5, y: 3.3, z: -0.8 },
+                { sym: '=>', col: '#fbbf24', x: 2.8, y: -2.1, z: 2.4 },
+                { sym: '[ ]', col: '#f472b6', x: 0.2, y: -2.7, z: 2.8 }
+            ];
+
+            symbolList.forEach((item, idx) => {
+                const sp = createSymbolSprite(item.sym, item.col);
+                sp.position.set(item.x, item.y, item.z);
+                sp.userData = { baseY: item.y, phase: idx * 1.1 };
+                codeSceneGroup.add(sp);
+                floatingSymbols.push(sp);
+            });
+
+            // Blok Geometri Wireframe
+            const wireBlocks = [];
+            const blockGeos = [
+                new THREE.OctahedronGeometry(0.55, 0),
+                new THREE.BoxGeometry(0.75, 0.75, 0.75),
+                new THREE.TetrahedronGeometry(0.65, 0)
+            ];
+            const blockColors = [0x22d3ee, 0xa855f7, 0x34d399];
+
+            for (let b = 0; b < 9; b++) {
+                const geo = blockGeos[b % blockGeos.length];
+                const mat = new THREE.MeshBasicMaterial({
+                    color: blockColors[b % blockColors.length],
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.35
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(
+                    (Math.random() - 0.5) * 14,
+                    (Math.random() - 0.5) * 8,
+                    (Math.random() - 0.5) * 8 - 1
+                );
+                mesh.userData = {
+                    rotSpeedX: (Math.random() - 0.5) * 0.02,
+                    rotSpeedY: (Math.random() - 0.5) * 0.02,
+                    baseY: mesh.position.y,
+                    phase: b * 0.8
+                };
+                codeSceneGroup.add(mesh);
+                wireBlocks.push(mesh);
+            }
+
+            // Partikel Token Kode Melayang
+            const particleCount = 130;
+            const pPositions = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount; i++) {
+                pPositions[i * 3] = (Math.random() - 0.5) * 24;
+                pPositions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+                pPositions[i * 3 + 2] = (Math.random() - 0.5) * 16;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0x22d3ee, size: 0.14, transparent: true, opacity: 0.75 });
+            const particles = new THREE.Points(pGeo, pMat);
+            scene.add(particles);
+
+            let mouseX = 0, mouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            let clockTick = 0;
+            function animate() {
+                clockTick += 0.025;
+                renderMainCodeBoard();
+
+                leftCard.position.y = 1.5 + Math.sin(clockTick * 1.1) * 0.18;
+                rightCard.position.y = 0.2 + Math.cos(clockTick * 1.1) * 0.18;
+
+                if (badge3DMesh) {
+                    badge3DMesh.position.y = -1.6 + Math.sin(clockTick * 1.3) * 0.14;
+                }
+
+                floatingSymbols.forEach(sp => {
+                    sp.position.y = sp.userData.baseY + Math.sin(clockTick * 1.4 + sp.userData.phase) * 0.22;
+                });
+
+                wireBlocks.forEach(blk => {
+                    blk.rotation.x += blk.userData.rotSpeedX;
+                    blk.rotation.y += blk.userData.rotSpeedY;
+                    blk.position.y = blk.userData.baseY + Math.cos(clockTick * 1.2 + blk.userData.phase) * 0.2;
+                });
+
+                const targetRotY = mouseX * 0.26 + Math.sin(clockTick * 0.3) * 0.06;
+                const targetRotX = -mouseY * 0.14;
+                codeSceneGroup.rotation.y += (targetRotY - codeSceneGroup.rotation.y) * 0.04;
+                codeSceneGroup.rotation.x += (targetRotX - codeSceneGroup.rotation.x) * 0.04;
+
+                particles.rotation.y += 0.0018;
+
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        window.onload = function () {
+            if (typeof initMatrix === 'function') initMatrix();
+            if (typeof initNetwork3D === 'function') initNetwork3D();
+        };
+    </script>
+</body>
+</html>
